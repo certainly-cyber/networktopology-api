@@ -67,7 +67,27 @@ type NetworkTopologyStatus struct {
 
 	// The calculation time for the weights in the network topology CRD
 	WeightCalculationTime metav1.Time `json:"weightCalculationTime,omitempty" protobuf:"bytes,2,opt,name=weightCalculationTime"`
+
+	// ===== BEGIN M2 =====
+	// NodeAverageLatency maps source node names to outgoing latency statistics. Omit nodes with no valid samples.
+	// +optional
+	NodeAverageLatency map[string]NodeLatency `json:"nodeAverageLatency,omitempty" protobuf:"bytes,3,rep,name=nodeAverageLatency" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// ===== END M2 =====
 }
+
+// ===== BEGIN M2 =====
+// NodeLatency summarizes directed latency from one source to the other nodes in the cluster.
+type NodeLatency struct {
+	// AverageMicroseconds is the mean of valid P90 samples rounded to the nearest microsecond. Zero is valid.
+	// +kubebuilder:validation:Minimum=0
+	AverageMicroseconds int64 `json:"averageMicroseconds" protobuf:"varint,1,opt,name=averageMicroseconds"`
+
+	// MeasuredPeers counts the distinct destinations included in the mean, excluding the source node.
+	// +kubebuilder:validation:Minimum=1
+	MeasuredPeers int64 `json:"measuredPeers" protobuf:"varint,2,opt,name=measuredPeers"`
+}
+
+// ===== END M2 =====
 
 // WeightList contains an array of WeightInfo objects.
 // +protobuf=true
