@@ -68,26 +68,36 @@ type NetworkTopologyStatus struct {
 	// The calculation time for the weights in the network topology CRD
 	WeightCalculationTime metav1.Time `json:"weightCalculationTime,omitempty" protobuf:"bytes,2,opt,name=weightCalculationTime"`
 
-	// ===== BEGIN M2 =====
-	// NodeAverageLatency maps source node names to outgoing latency statistics. Omit nodes with no valid samples.
+	// NodeAverageLatency holds outgoing latency statistics by source node name.
 	// +optional
 	NodeAverageLatency map[string]NodeLatency `json:"nodeAverageLatency,omitempty" protobuf:"bytes,3,rep,name=nodeAverageLatency" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	// ===== END M2 =====
+
+	// NodeIncomingLatency holds incoming latency statistics by destination node name.
+	// +optional
+	NodeIncomingLatency map[string]NodeLatency `json:"nodeIncomingLatency,omitempty" protobuf:"bytes,4,rep,name=nodeIncomingLatency" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+
+	// NodeBidirectionalLatency summarizes per-peer averages of outgoing and incoming latency.
+	// Only peers with valid readings in both directions contribute.
+	// +optional
+	NodeBidirectionalLatency map[string]NodeLatency `json:"nodeBidirectionalLatency,omitempty" protobuf:"bytes,5,rep,name=nodeBidirectionalLatency" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 }
 
-// ===== BEGIN M2 =====
-// NodeLatency summarizes directed latency from one source to the other nodes in the cluster.
+// NodeLatency summarizes per-peer latency samples for one node.
 type NodeLatency struct {
-	// AverageMicroseconds is the mean of valid P90 samples rounded to the nearest microsecond. Zero is valid.
+	// AverageMicroseconds is the mean of the samples rounded to the nearest microsecond. Zero is valid.
 	// +kubebuilder:validation:Minimum=0
 	AverageMicroseconds int64 `json:"averageMicroseconds" protobuf:"varint,1,opt,name=averageMicroseconds"`
 
-	// MeasuredPeers counts the distinct destinations included in the mean, excluding the source node.
+	// MeasuredPeers counts distinct peers with valid readings, excluding the node itself.
 	// +kubebuilder:validation:Minimum=1
 	MeasuredPeers int64 `json:"measuredPeers" protobuf:"varint,2,opt,name=measuredPeers"`
-}
 
-// ===== END M2 =====
+	// MedianMicroseconds is the median of the samples, rounded to the nearest microsecond.
+	// Nil means the controller did not publish a median. Zero is a valid measurement.
+	// +optional
+	// +kubebuilder:validation:Minimum=0
+	MedianMicroseconds *int64 `json:"medianMicroseconds,omitempty" protobuf:"varint,3,opt,name=medianMicroseconds"`
+}
 
 // WeightList contains an array of WeightInfo objects.
 // +protobuf=true
